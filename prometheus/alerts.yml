@@ -66,7 +66,9 @@ groups:
           description: "Sisa ruang menipis; image dan volume lama perlu dibersihkan."
 
       - alert: ContainerRestarting
-        expr: changes(container_restart_count{name!=""}[15m]) > 0
+        # Only fires when the restart counter really grows. A deploy recreates
+        # containers and resets the counter to 0, and that is not a restart.
+        expr: container_restart_count{name!=""} > (container_restart_count{name!=""} offset 15m)
         for: 1m
         labels:
           severity: warning
