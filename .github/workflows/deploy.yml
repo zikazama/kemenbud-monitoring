@@ -75,7 +75,13 @@ jobs:
           done
           if [ "$pulled" != "1" ]; then echo "gagal menarik image"; exit 1; fi
 
-          docker compose up -d --remove-orphans
+          docker compose up -d --remove-orphans --force-recreate
+
+          # Recreating is not optional. prometheus.yml, alerts.yml and
+          # blackbox.yml are single-file bind mounts, so a container keeps
+          # reading the file it was started with even after the file on disk is
+          # replaced. Recreating the containers makes them pick up the file that
+          # is currently in the checkout.
 
       - name: Wait for Prometheus and Grafana
         run: |
