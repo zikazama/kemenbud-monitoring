@@ -87,6 +87,16 @@ jobs:
             echo "Prometheus tidak siap"; docker compose logs --tail 40 prometheus; exit 1
           fi
 
+          # prometheus.yml and alerts.yml are bind mounts, so an already running
+          # Prometheus keeps the old copy until it is told to reload.
+          for _ in $(seq 1 10); do
+            if curl -fsS -X POST http://127.0.0.1:9090/-/reload >/dev/null 2>&1; then
+              echo "konfigurasi Prometheus dimuat ulang"
+              break
+            fi
+            sleep 2
+          done
+
           # First boot runs Grafana's database migrations, which can take minutes
           # on an empty volume. Later deploys reuse the volume and are fast.
           healthy=0
