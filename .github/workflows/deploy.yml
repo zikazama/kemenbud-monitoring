@@ -1,0 +1,96 @@
+name: Deploy monitoring
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-monitoring
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  STACK_DIR: /home/train/monitoring
+
+jobs:
+  deploy:
+    name: Deploy Prometheus + Grafana
+    runs-on: [self-hosted, linux, kebudayaan]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync stack to the VM
+        run: |
+          set -euo pipefail
+          mkdir -p "$STACK_DIR"
+          rsync -a --delete \
+            --exclude '.git' --exclude '.env' --exclude '.github' \
+            ./ "$STACK_DIR"/
+
+      - name: Keep the Grafana admin password out of git
+        run: |
+          set -euo pipefail
+          if [ ! -f "$STACK_DIR/.env" ]; then
+            umask 077
+            printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$STACK_DIR/.env"
+            echo "created $STACK_DIR/.env with a generated admin password"
+          fi
+
+      - name: Pull images and start the stack
+        run: |
+          set -euo pipefail
+          cd "$STACK_DIR"
+
+          # The runner's route to the registries drops connection now and then.
+          pulled=0
+          for i in 1 2 3 4 5; do
+            if docker compose pull --quiet; then pulled=1; break; fi
+            echo "pull gagal (percobaan $i/5), ulangi 10 detik lagi"
+            sleep 10
+          done
+          if [ "$pulled" != "1" ]; then echo "gagal menarik image"; exit 1; fi
+
+          docker compose up -d --remove-orphans
+
+      - name: Wait for Prometheus and Grafana
+        run: |
+          set -euo pipefail
+          cd "$STACK_DIR"
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:9090/-/ready >/dev/null 2>&1; then ready=1; break; fi
+            sleep 3
+          done
+          if [ "$ready" != "1" ]; then
+            echo "Prometheus tidak siap"; docker compose logs --tail 40 prometheus; exit 1
+          fi
+
+          # First boot runs Grafana's database migrations, which can take minutes
+          # on an empty volume. Later deploys reuse the volume and are fast.
+          healthy=0
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3001/api/health >/dev/null 2>&1; then healthy=1; break; fi
+            sleep 5
+          done
+          if [ "$healthy" != "1" ]; then
+            echo "Grafana tidak sehat"; docker compose logs --tail 40 grafana; exit 1
+          fi
+
+      - name: Check that all three services are probed successfully
+        run: |
+          set -euo pipefail
+          cd "$STACK_DIR"
+          docker compose ps
+
+          count=$(curl -fsS --data-urlencode 'query=count(probe_success{job="kebudayaan-http"} == 1)' \
+            http://127.0.0.1:9090/api/v1/query \
+            | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(int(float(r[0]["value"][1])) if r else 0)')
+
+          echo "target UP: $count dari 3"
+          if [ "$count" != "3" ]; then
+            echo "Ada layanan yang tidak terprobe dengan status 200"; exit 1
+          fi

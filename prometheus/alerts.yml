@@ -1,0 +1,74 @@
+groups:
+  - name: kebudayaan-availability
+    rules:
+      - alert: ServiceDown
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} tidak merespons"
+          description: "Probe HTTP ke {{ $labels.target_url }} gagal selama 2 menit."
+
+      - alert: ServiceSlow
+        expr: probe_duration_seconds > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} lambat"
+          description: "Waktu respons {{ $labels.service }} di atas 2 detik selama 5 menit."
+
+      - alert: ServiceHttp5xx
+        expr: probe_http_status_code >= 500
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} mengembalikan {{ $value }}"
+          description: "Server error pada {{ $labels.target_url }} selama 3 menit."
+
+      - alert: ServiceHttp4xx
+        expr: probe_http_status_code >= 400 and probe_http_status_code < 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} mengembalikan {{ $value }}"
+          description: "Ada klien yang ditolak terus-menerus pada {{ $labels.target_url }}."
+
+  - name: kebudayaan-host
+    rules:
+      - alert: HostHighCpu
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU host di atas 85%"
+          description: "Pemakaian CPU tinggi selama 10 menit; cek container dengan cadvisor."
+
+      - alert: HostMemoryHigh
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memori host di atas 90%"
+
+      - alert: HostDiskFillingUp
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay|squashfs"}) * 100 > 85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk / terpakai di atas 85%"
+          description: "Sisa ruang menipis; image dan volume lama perlu dibersihkan."
+
+      - alert: ContainerRestarting
+        expr: changes(container_start_time_seconds{name!=""}[15m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} sering restart"
