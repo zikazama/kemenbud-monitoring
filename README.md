@@ -18,8 +18,14 @@ blackbox-exporter, ditambah metrik host dan container.
 | `prometheus` | 9090 | Menyimpan metrik, menjalankan aturan alert |
 | `grafana` | 3001 | Dasbor, sudah ter-provision otomatis |
 | `blackbox-exporter` | 9115 | Probe HTTP ke tiga layanan |
-| `node-exporter` | 9100 | CPU, memori, disk, jaringan host |
-| `cadvisor` | 8080 | Pemakaian CPU/memori per container |
+| `node-exporter` | 9100 | CPU, memori, disk, jaringan host + metrik container |
+| `docker-stats` | - | Menulis CPU/memori per container lewat Docker CLI |
+
+Metrik per container sengaja tidak memakai cAdvisor: Docker di VM ini menyimpan
+image dengan containerd snapshotter, dan cAdvisor tidak bisa memetakan layer itu
+ke nama container (metriknya muncul tanpa label `name`). `docker-stats`
+mengambil angka dari `docker stats` setiap 15 detik dan menuliskannya sebagai
+textfile yang dibaca `node-exporter` (`--collector.textfile.directory`).
 
 Grafana: `http://<vm>:3001` — dasbor **Kemenbud - Kesehatan Layanan** terbuka
 untuk publik sebagai Viewer (tanpa login). Login `admin` hanya perlu untuk

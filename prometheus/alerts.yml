@@ -66,9 +66,10 @@ groups:
           description: "Sisa ruang menipis; image dan volume lama perlu dibersihkan."
 
       - alert: ContainerRestarting
-        expr: changes(container_start_time_seconds{name!=""}[15m]) > 2
-        for: 5m
+        expr: changes(container_restart_count{name!=""}[15m]) > 0
+        for: 1m
         labels:
           severity: warning
         annotations:
-          summary: "Container {{ $labels.name }} sering restart"
+          summary: "Container {{ $labels.name }} restart"
+          description: "RestartCount container {{ $labels.name }} bertambah dalam 15 menit terakhir."

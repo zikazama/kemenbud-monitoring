@@ -17,10 +17,6 @@ scrape_configs:
     static_configs:
       - targets: ["node-exporter:9100"]
 
-  - job_name: cadvisor
-    static_configs:
-      - targets: ["cadvisor:8080"]
-
   # Application probes run from outside the stack, so the apps need no /metrics
   # endpoint and no code change. Add a target here to watch a new service.
   - job_name: kebudayaan-http

@@ -261,14 +261,14 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "CPU container (core)",
+      "title": "CPU container (%)",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 7, "w": 12, "x": 12, "y": 13 },
       "targets": [
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\"}[2m]))",
+          "expr": "container_cpu_percent{name!=\"\"}",
           "legendFormat": "{{name}}"
         }
       ],
@@ -295,7 +295,7 @@
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\"}) / 1024 / 1024",
+          "expr": "sum by (name) (container_memory_used_bytes{name!=\"\"}) / 1024 / 1024",
           "legendFormat": "{{name}}"
         }
       ],
