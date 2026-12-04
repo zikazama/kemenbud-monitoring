@@ -124,11 +124,22 @@ jobs:
           cd "$STACK_DIR"
           docker compose ps
 
-          count=$(curl -fsS --data-urlencode 'query=count(probe_success{job="kebudayaan-http"} == 1)' \
-            http://127.0.0.1:9090/api/v1/query \
-            | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(int(float(r[0]["value"][1])) if r else 0)')
+          # Right after a recreate Prometheus has to scrape again before the
+          # probes report anything, so give it a few minutes before failing.
+          count=0
+          for i in $(seq 1 18); do
+            count=$(curl -fsS --data-urlencode 'query=count(probe_success{job="kebudayaan-http"} == 1)' \
+              http://127.0.0.1:9090/api/v1/query \
+              | python3 -c 'import json,sys; r=json.load(sys.stdin)["data"]["result"]; print(int(float(r[0]["value"][1])) if r else 0)')
+            echo "percobaan $i: target UP $count dari 3"
+            [ "$count" = "3" ] && break
+            sleep 10
+          done
 
-          echo "target UP: $count dari 3"
           if [ "$count" != "3" ]; then
-            echo "Ada layanan yang tidak terprobe dengan status 200"; exit 1
+            echo "Ada layanan yang tidak terprobe dengan status 200"
+            curl -fsS --data-urlencode 'query=probe_success{job="kebudayaan-http"}' \
+              http://127.0.0.1:9090/api/v1/query || true
+            echo
+            exit 1
           fi
