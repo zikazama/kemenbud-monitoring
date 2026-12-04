@@ -44,11 +44,13 @@ jobs:
           set -euo pipefail
           cd "$STACK_DIR"
 
-          # The runner's route to the registries drops connection now and then.
+          # The runner's route to the registries drops connection now and then, and
+          # docker pull waits a long time before giving up. Pull only what is
+          # missing, so a normal redeploy needs no registry round-trip at all.
           pulled=0
-          for i in 1 2 3 4 5; do
-            if docker compose pull --quiet; then pulled=1; break; fi
-            echo "pull gagal (percobaan $i/5), ulangi 10 detik lagi"
+          for i in 1 2 3 4; do
+            if timeout 240 docker compose pull --quiet --policy missing; then pulled=1; break; fi
+            echo "pull gagal (percobaan $i/4), ulangi 10 detik lagi"
             sleep 10
           done
           if [ "$pulled" != "1" ]; then echo "gagal menarik image"; exit 1; fi
