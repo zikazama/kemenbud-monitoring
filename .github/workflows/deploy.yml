@@ -42,7 +42,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$STACK_DIR"
-          rsync -a --delete \
+          # --inplace matters: Prometheus and Grafana mount these files by path.
+          # rsync's default "write a new file and rename" would leave the running
+          # containers bound to the old inode, so a config change would never be
+          # seen, even after a reload.
+          rsync -a --inplace --delete \
             --exclude '.git' --exclude '.env' --exclude '.github' \
             src/ "$STACK_DIR"/
 
