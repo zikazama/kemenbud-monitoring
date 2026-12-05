@@ -18,8 +18,8 @@ blackbox-exporter, ditambah metrik host dan container.
 | `prometheus` | 9090 | Menyimpan metrik, menjalankan aturan alert |
 | `grafana` | 3001 | Dasbor, sudah ter-provision otomatis |
 | `blackbox-exporter` | 9115 | Probe HTTP ke tiga layanan |
-| `node-exporter` | 9100 | CPU, memori, disk, jaringan host + metrik container |
-| `docker-stats` | - | Menulis CPU/memori per container lewat Docker CLI |
+| `node-exporter` | 9100 | CPU, memori, disk, jaringan host + metrik container (profil `host`) |
+| `docker-stats` | - | Menulis CPU/memori per container lewat Docker CLI (profil `host`) |
 
 Metrik per container sengaja tidak memakai cAdvisor: Docker di VM ini menyimpan
 image dengan containerd snapshotter, dan cAdvisor tidak bisa memetakan layer itu
@@ -44,6 +44,39 @@ dan ketiga target terprobe `200`. Deploy gagal bila salah satu target mati.
 
 Menambah layanan yang dipantau: tambahkan satu entri `targets` beserta label
 `service` pada job `kebudayaan-http` di `prometheus/prometheus.yml`, lalu push.
+
+## Menjalankan di mesin sendiri
+
+Stack ini bisa dinyalakan tanpa VM, untuk mencoba dasbor atau mengubah aturan
+alert. Yang portable hanya Prometheus, Grafana, dan blackbox-exporter; metrik
+host dan metrik per container butuh Docker Linux (lihat profil `host`).
+
+Linux (Docker Engine biasa) — sama persis dengan yang dipakai di VM:
+
+```bash
+cp .env.example .env      # isi GRAFANA_ADMIN_PASSWORD
+docker compose --profile host up -d
+```
+
+Windows atau macOS dengan Docker Desktop — tanpa profil `host`, karena
+node-exporter memasang `/proc`, `/sys`, dan `/` yang tidak ada di sana:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d
+```
+
+Catatan untuk keduanya:
+
+- Bila port bawaan sudah dipakai, ubah `GRAFANA_PORT`, `PROMETHEUS_PORT`,
+  `NODE_EXPORTER_PORT`, atau `BLACKBOX_PORT` di `.env`.
+- Tanpa tiga aplikasi Kemenbud di `localhost:3000`, `8001`, dan `8002`, panel
+  probe akan berstatus DOWN. Itu wajar; stack-nya sendiri tetap sehat.
+- Metrik per container di Docker Desktop butuh `DOCKER_SOCK=//var/run/docker.sock`
+  di `.env`, karena socket-nya bukan `/var/run/docker.sock`. Tambahkan juga
+  `--profile host` bila ingin metrik host dari VM Linux internal Docker Desktop.
+- Dasbor dan aturan alert tidak perlu diimpor manual: keduanya dibaca dari
+  folder `grafana/` dan `prometheus/` saat container start.
 
 ## Alert
 

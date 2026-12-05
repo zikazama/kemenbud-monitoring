@@ -69,13 +69,13 @@ jobs:
           # missing, so a normal redeploy needs no registry round-trip at all.
           pulled=0
           for i in 1 2 3 4; do
-            if timeout 240 docker compose pull --quiet --policy missing; then pulled=1; break; fi
+            if timeout 240 docker compose --profile host pull --quiet --policy missing; then pulled=1; break; fi
             echo "pull gagal (percobaan $i/4), ulangi 10 detik lagi"
             sleep 10
           done
           if [ "$pulled" != "1" ]; then echo "gagal menarik image"; exit 1; fi
 
-          docker compose up -d --remove-orphans --force-recreate
+          docker compose --profile host up -d --remove-orphans --force-recreate
 
           # Recreating is not optional. prometheus.yml, alerts.yml and
           # blackbox.yml are single-file bind mounts, so a container keeps

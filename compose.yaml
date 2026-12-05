@@ -14,9 +14,9 @@ services:
       - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "9090:9090"
+      - "${PROMETHEUS_PORT:-9090}:9090"
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:${HOST_GATEWAY:-host-gateway}"
 
   grafana:
     image: grafana/grafana:11.4.0
@@ -37,10 +37,15 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     ports:
-      - "3001:3000"
+      - "${GRAFANA_PORT:-3001}:3000"
 
+  # Host metrics only make sense on a Linux Docker host: this service mounts
+  # /proc, /sys and /. On Windows and macOS (Docker Desktop) the profile is
+  # skipped, so the stack still comes up. Start it with:
+  #   docker compose --profile host up -d
   node-exporter:
     image: prom/node-exporter:v1.8.2
+    profiles: ["host"]
     restart: unless-stopped
     command:
       - --path.procfs=/host/proc
@@ -53,13 +58,18 @@ services:
       - /:/host/root:ro,rslave
       - stats_textfile:/textfile:ro
     ports:
-      - "9100:9100"
+      - "${NODE_EXPORTER_PORT:-9100}:9100"
 
   # Per-container CPU and memory. cAdvisor is not used because this Docker
   # install stores images in the containerd snapshotter and cAdvisor cannot map
   # those layers back to container names. The Docker CLI can.
+  #
+  # Also in the "host" profile: it needs the Docker socket, which Docker Desktop
+  # on Windows exposes at //var/run/docker.sock instead of /var/run/docker.sock.
+  # Set DOCKER_SOCK to that path there (see README).
   docker-stats:
     image: docker:27.3.1-cli
+    profiles: ["host"]
     restart: unless-stopped
     command:
       - sh
@@ -68,7 +78,7 @@ services:
       INTERVAL: "15"
       OUT: /textfile/docker_stats.prom
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - "${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro"
       - ./exporter/docker-stats.sh:/docker-stats.sh:ro
       - stats_textfile:/textfile
 
@@ -80,9 +90,9 @@ services:
     volumes:
       - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
     ports:
-      - "9115:9115"
+      - "${BLACKBOX_PORT:-9115}:9115"
     extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "host.docker.internal:${HOST_GATEWAY:-host-gateway}"
 
 volumes:
   prometheus_data:
