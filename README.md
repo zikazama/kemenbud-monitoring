@@ -72,6 +72,12 @@ Catatan untuk keduanya:
   `NODE_EXPORTER_PORT`, atau `BLACKBOX_PORT` di `.env`.
 - Tanpa tiga aplikasi Kemenbud di `localhost:3000`, `8001`, dan `8002`, panel
   probe akan berstatus DOWN. Itu wajar; stack-nya sendiri tetap sehat.
+- Tanpa profil `host`, target `node-exporter` ikut DOWN dan panel CPU/memori
+  host serta container kosong. Prometheus menandainya sebagai target mati,
+  bukan error.
+- Start pertama Grafana di volume kosong tidak langsung siap: ia menjalankan
+  ratusan migrasi database dan mengunduh plugin bawaan. Di VM ini butuh
+  belasan menit sebelum `/api/health` menjawab; start berikutnya cepat.
 - Metrik per container di Docker Desktop butuh `DOCKER_SOCK=//var/run/docker.sock`
   di `.env`, karena socket-nya bukan `/var/run/docker.sock`. Tambahkan juga
   `--profile host` bila ingin metrik host dari VM Linux internal Docker Desktop.
