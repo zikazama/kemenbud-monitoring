@@ -118,6 +118,19 @@ jobs:
             echo "Grafana tidak sehat"; docker compose logs --tail 40 grafana; exit 1
           fi
 
+      # Anonymous access is off, so the dashboard must refuse a session-less
+      # request. Without this check a single env typo would quietly reopen the
+      # dashboard to everyone and the deploy would still look green.
+      - name: Require a login for Grafana
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            http://127.0.0.1:3001/api/dashboards/uid/kebudayaan-overview)
+          if [ "$code" != "401" ] && [ "$code" != "403" ]; then
+            echo "dashboard masih terbaca tanpa login (HTTP $code)"; exit 1
+          fi
+          echo "akses anonim ditolak Grafana (HTTP $code)"
+
       - name: Check that all three services are probed successfully
         run: |
           set -euo pipefail

@@ -27,10 +27,13 @@ ke nama container (metriknya muncul tanpa label `name`). `docker-stats`
 mengambil angka dari `docker stats` setiap 15 detik dan menuliskannya sebagai
 textfile yang dibaca `node-exporter` (`--collector.textfile.directory`).
 
-Grafana: `http://<vm>:3001` — dasbor **Kemenbud - Kesehatan Layanan** terbuka
-untuk publik sebagai Viewer (tanpa login). Login `admin` hanya perlu untuk
-mengubah dasbor; kata sandinya dibuat otomatis saat deploy pertama dan disimpan
-di `/home/train/monitoring/.env` pada VM, tidak pernah masuk git.
+Grafana: `http://<vm>:3001` — dasbor **Kemenbud - Kesehatan Layanan** hanya bisa
+dibuka setelah login (`admin`). Akses anonim dimatikan
+(`GF_AUTH_ANONYMOUS_ENABLED=false`), dan pendaftaran akun sendiri juga ditutup.
+Kata sandi admin dibuat otomatis saat deploy pertama dan disimpan di
+`/home/train/monitoring/.env` pada VM, tidak pernah masuk git; baca dengan
+`sudo grep GRAFANA_ADMIN_PASSWORD /home/train/monitoring/.env` atau
+`grep GRAFANA_ADMIN_PASSWORD /home/train/monitoring/.env` sesuai izin file.
 
 ## Deploy
 
