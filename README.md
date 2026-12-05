@@ -28,12 +28,8 @@ mengambil angka dari `docker stats` setiap 15 detik dan menuliskannya sebagai
 textfile yang dibaca `node-exporter` (`--collector.textfile.directory`).
 
 Grafana: `http://<vm>:3001` — dasbor **Kemenbud - Kesehatan Layanan** hanya bisa
-dibuka setelah login (`admin`). Akses anonim dimatikan
+dibuka setelah login (`admin` / `123456`). Akses anonim dimatikan
 (`GF_AUTH_ANONYMOUS_ENABLED=false`), dan pendaftaran akun sendiri juga ditutup.
-Kata sandi admin dibuat otomatis saat deploy pertama dan disimpan di
-`/home/train/monitoring/.env` pada VM, tidak pernah masuk git; baca dengan
-`sudo grep GRAFANA_ADMIN_PASSWORD /home/train/monitoring/.env` atau
-`grep GRAFANA_ADMIN_PASSWORD /home/train/monitoring/.env` sesuai izin file.
 
 ## Deploy
 
@@ -54,7 +50,7 @@ host dan metrik per container butuh Docker Linux (lihat profil `host`).
 Linux (Docker Engine biasa) — sama persis dengan yang dipakai di VM:
 
 ```bash
-cp .env.example .env      # isi GRAFANA_ADMIN_PASSWORD
+cp .env.example .env      # opsional; password bawaan Grafana: 123456
 docker compose --profile host up -d
 ```
 

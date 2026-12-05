@@ -50,14 +50,11 @@ jobs:
             --exclude '.git' --exclude '.env' --exclude '.github' \
             src/ "$STACK_DIR"/
 
-      - name: Keep the Grafana admin password out of git
+      - name: Set static Grafana admin password
         run: |
           set -euo pipefail
-          if [ ! -f "$STACK_DIR/.env" ]; then
-            umask 077
-            printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$STACK_DIR/.env"
-            echo "created $STACK_DIR/.env with a generated admin password"
-          fi
+          umask 077
+          printf 'GRAFANA_ADMIN_PASSWORD=123456\n' > "$STACK_DIR/.env"
 
       - name: Pull images and start the stack
         run: |
@@ -117,6 +114,8 @@ jobs:
           if [ "$healthy" != "1" ]; then
             echo "Grafana tidak sehat"; docker compose logs --tail 40 grafana; exit 1
           fi
+
+          docker compose exec -T grafana grafana cli admin reset-admin-password 123456 >/dev/null
 
       # Anonymous access is off, so the dashboard must refuse a session-less
       # request. Without this check a single env typo would quietly reopen the
